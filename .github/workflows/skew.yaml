@@ -1,0 +1,37 @@
+name: Operator e2e from another repository
+
+# Calls the operator repository's reusable e2e workflow from outside it, as
+# multigres/multigres-operator#847 allows: a chosen operator commit, with and
+# without older data-plane images.
+#
+# The operator code comes from a branch of a fork that is upstream main plus
+# one commit removing .github/actions/upload-test-results, so these runs do not
+# upload results to the upstream Trunk collection.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  same-version:
+    uses: multigres/multigres-operator/.github/workflows/_reusable-e2e.yaml@2a8365eb9f11cd73cc831be4b94d8eaeb39ab2bd
+    with:
+      repository: shanurwan/multigres-operator
+      ref: e2e-skew-no-trunk
+      test-spec: minimal
+      timeout-minutes: 30
+
+  older-data-plane:
+    uses: multigres/multigres-operator/.github/workflows/_reusable-e2e.yaml@2a8365eb9f11cd73cc831be4b94d8eaeb39ab2bd
+    with:
+      repository: shanurwan/multigres-operator
+      ref: e2e-skew-no-trunk
+      test-spec: minimal
+      timeout-minutes: 30
+      # The data plane from before multigres/multigres#1730, with the current operator.
+      multiorch-image: ghcr.io/multigres/multigres@sha256:ed65d714d548181fc32c32b44d42349bd98514472d60325eab53edb81620a363
+      multipooler-image: ghcr.io/multigres/multigres@sha256:ed65d714d548181fc32c32b44d42349bd98514472d60325eab53edb81620a363
+      multigateway-image: ghcr.io/multigres/multigres@sha256:ed65d714d548181fc32c32b44d42349bd98514472d60325eab53edb81620a363
+      postgres-image: ghcr.io/multigres/pgctld@sha256:35f53ecfe98e6c4b6d402ef7a5f6f87b6c4f56495934a62f26f576dde4c27647
