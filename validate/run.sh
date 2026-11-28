@@ -73,7 +73,16 @@ else
 fi
 kubectl create ns $ns >/dev/null 2>&1
 kubectl -n $ns create secret generic multigres-admin-password --from-literal=password="$(head -c 18 /dev/urandom | od -An -tx1 | tr -d ' \n')" >/dev/null
-kubectl apply --server-side -f "$here/cluster.yaml" > /dev/null
+# The operator generates its webhook certificates after its pod is Ready, so the
+# first creates can be refused for a short while. Retry for up to 3 minutes.
+applied=false
+for _ in $(seq 36); do
+  if kubectl apply --server-side -f "$here/cluster.yaml" > "$out/cluster-apply.txt" 2>&1; then applied=true; break; fi
+  sleep 5
+done
+if [ "$applied" != true ]; then
+  check cluster-healthy fail "cluster create refused for 3 min: $(tail -1 "$out/cluster-apply.txt" | cut -c1-200)"; finish; exit 1
+fi
 if took=$(wait_phase 900); then
   check cluster-healthy pass "Healthy ${took}s after create"
 else
