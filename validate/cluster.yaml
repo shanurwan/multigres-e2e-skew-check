@@ -1,0 +1,40 @@
+# The cluster each build is checked on: three cells pinned to the three kind workers
+# (labelled like EKS zones by kind-config.yaml), one pool replica per cell, and the same
+# durability policy as the EKS drills. No backups: kind has no object store.
+apiVersion: multigres.com/v1alpha1
+kind: MultigresCluster
+metadata:
+  name: demo
+  namespace: multigres-demo
+spec:
+  postgresPasswordSecretRef:
+    name: multigres-admin-password
+    key: password
+  pvcDeletionPolicy:
+    whenDeleted: Delete
+    whenScaled: Delete
+  durabilityPolicy: MULTI_CELL_AT_LEAST_2
+  cells:
+    - name: az1
+      zoneId: use1-az1
+    - name: az2
+      zoneId: use1-az2
+    - name: az3
+      zoneId: use1-az3
+  databases:
+    - name: postgres
+      default: true
+      tablegroups:
+        - name: default
+          default: true
+          shards:
+            - name: "0-inf"
+              spec:
+                pools:
+                  default:
+                    type: readWrite
+                    cells: [az1, az2, az3]
+                    replicasPerCell: 1
+                    fsGroup: 999
+                    storage:
+                      size: 1Gi

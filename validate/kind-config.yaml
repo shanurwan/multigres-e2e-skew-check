@@ -1,0 +1,15 @@
+# Same as the operator's config/kind/kind-config-topology.yaml: three workers labelled
+# with EKS-style zone IDs, so cells pin to them as they would on EKS.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+  - role: worker
+    labels:
+      topology.k8s.aws/zone-id: use1-az1
+  - role: worker
+    labels:
+      topology.k8s.aws/zone-id: use1-az2
+  - role: worker
+    labels:
+      topology.k8s.aws/zone-id: use1-az3

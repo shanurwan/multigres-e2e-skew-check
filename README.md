@@ -1,5 +1,13 @@
 # multigres-e2e-skew-check
 
+Two independent checks of the [Multigres operator](https://github.com/multigres/multigres-operator), run from outside its repository.
+
+## Every `current` build, automatically
+
+[`validate-current.yaml`](.github/workflows/validate-current.yaml) runs every three hours. When the operator's rolling `current` release points at a new commit, it verifies the signed release files as RELEASE.md says, then installs the previous passing build on a three-zone kind cluster, upgrades to the new one under load, runs a switchover and a primary kill, and re-reads every acknowledged write. **Results: [`validations/`](validations/README.md).** A failure opens an issue in this repository, never upstream.
+
+## The reusable e2e workflow from another repository
+
 Runs the Multigres operator's reusable e2e workflow from a different repository, the case
 [multigres/multigres-operator#847](https://github.com/multigres/multigres-operator/pull/847) added the `repository` input for.
 
