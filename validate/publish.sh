@@ -29,6 +29,20 @@ date=$(date -u +%Y-%m-%d)
   jq -r '.checks[] | "| \(.name) | \(.result) | \(.note | gsub("\\|"; "/")) |"' "$out/result.json"
 } > "$dir/README.md"
 
+rel=out-release
+if [ -f "$rel/result.json" ]; then
+  mkdir -p "$dir/from-v0.11.1"
+  for f in result.json verify.json timeline.txt upgrade.txt; do [ -f "$rel/$f" ] && cp "$rel/$f" "$dir/from-v0.11.1/$f"; done
+  {
+    echo
+    echo "## Upgrading from v0.11.1, the latest stable release"
+    echo
+    echo "| Check | Result | Detail |"
+    echo "|---|---|---|"
+    jq -r '.checks[] | "| \(.name) | \(.result) | \(.note | gsub("\\|"; "/")) |"' "$rel/result.json"
+  } >> "$dir/README.md"
+fi
+
 row="| $date | [\`${sha:0:8}\`]($sha/README.md) | \`${prev:0:8}\` | $verdict | $(jq -r '[.checks[] | select(.name=="acked-writes") | .note][0] // "–"' "$out/result.json") |"
 awk -v row="$row" '{print} /^\|---/ && !done {print row; done=1}' validations/README.md > validations/README.md.new
 mv validations/README.md.new validations/README.md

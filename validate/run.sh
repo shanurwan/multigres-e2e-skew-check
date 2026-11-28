@@ -102,14 +102,33 @@ sleep 45
 # 3. Upgrade the operator under load.
 log "upgrade operator to the new build"
 s=$(date +%s)
+applied=false
 if kubectl apply --server-side -f "$new" > "$out/upgrade.txt" 2>&1; then
-  if operator_ready; then
-    check upgrade-apply pass "server-side apply and operator rollout in $(( $(date +%s) - s ))s"
+  applied=true
+elif grep -q "rollingUpdate: Forbidden" "$out/upgrade.txt"; then
+  # multigres/multigres-operator#850: an install that predates the Recreate strategy
+  # keeps the server-defaulted rollingUpdate under server-side apply. Record it, then
+  # try the one-time patch the issue describes and apply again.
+  check upgrade-apply known "#850: $(grep -m1 'rollingUpdate: Forbidden' "$out/upgrade.txt" | cut -c1-160)"
+  kubectl -n $opns patch deploy multigres-operator-controller-manager --type=merge \
+    -p '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}' >> "$out/upgrade.txt" 2>&1
+  if kubectl apply --server-side -f "$new" >> "$out/upgrade.txt" 2>&1; then
+    applied=true
+    log "applied after the #850 patch"
+  fi
+fi
+if [ "$applied" = true ]; then
+  want=$(grep -m1 -oE 'ghcr.io/multigres/multigres-operator[@:][^"[:space:]]+' "$new")
+  live=$(kubectl -n $opns get deploy multigres-operator-controller-manager -o jsonpath='{.spec.template.spec.containers[0].image}')
+  if operator_ready && [ "$live" = "$want" ]; then
+    check upgrade-rollout pass "operator on the new build $(( $(date +%s) - s ))s after the apply"
+  elif [ "$live" != "$want" ]; then
+    check upgrade-rollout fail "operator still runs $live"
   else
-    check upgrade-apply fail "operator did not become ready"
+    check upgrade-rollout fail "operator did not become ready"
   fi
 else
-  check upgrade-apply fail "kubectl apply failed: $(grep -m1 -iE 'error|conflict' "$out/upgrade.txt" | cut -c1-200)"
+  check upgrade-apply fail "kubectl apply failed: $(grep -m1 -iE 'error|conflict|invalid' "$out/upgrade.txt" | cut -c1-200)"
 fi
 sleep 30   # give the operator time to start any data-plane rollout
 if took=$(wait_phase 900); then

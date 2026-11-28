@@ -4,7 +4,7 @@ Two independent checks of the [Multigres operator](https://github.com/multigres/
 
 ## Every `current` build, automatically
 
-[`validate-current.yaml`](.github/workflows/validate-current.yaml) runs every three hours. When the operator's rolling `current` release points at a new commit, it verifies the signed release files as RELEASE.md says, then installs the previous passing build on a three-zone kind cluster, upgrades to the new one under load, runs a switchover and a primary kill, and re-reads every acknowledged write. **Results: [`validations/`](validations/README.md).** A failure opens an issue in this repository, never upstream.
+[`validate-current.yaml`](.github/workflows/validate-current.yaml) runs every three hours. When the operator's rolling `current` release points at a new commit, it verifies the signed release files as RELEASE.md says, then installs the previous passing build on a kind cluster, upgrades to the new one under load, runs a switchover and a primary kill, and re-reads every acknowledged write. **Results: [`validations/`](validations/README.md).** A failure opens an issue in this repository, never upstream.
 
 ## The reusable e2e workflow from another repository
 
