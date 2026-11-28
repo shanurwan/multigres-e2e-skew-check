@@ -38,3 +38,13 @@ spec:
                     fsGroup: 999
                     storage:
                       size: 1Gi
+                    # Sized like the operator's own e2e clusters, so three pools fit a
+                    # 4-CPU GitHub runner next to etcd, the gateways and multiorch.
+                    postgres:
+                      resources:
+                        requests: {cpu: 100m, memory: 256Mi}
+                        limits: {memory: 768Mi}
+                    multipooler:
+                      resources:
+                        requests: {cpu: 100m, memory: 128Mi}
+                        limits: {memory: 512Mi}
